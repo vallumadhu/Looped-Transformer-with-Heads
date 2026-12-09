@@ -1,0 +1,53 @@
+from tokenizers import Tokenizer
+from tokenizers.models import BPE
+from tokenizers.trainers import BpeTrainer
+from tokenizers.pre_tokenizers import ByteLevel as ByteLevelPreTokenizer
+from tokenizers.decoders import ByteLevel as ByteLevelDecoder
+from config import TRAIN_PATH, VALIDATION_PATH
+from dataprocessing.dataset import TextDataset, prepare_datasets
+from config import TRAIN_PATH,TOKENIZER_PATH,VOCAB_SIZE,MIN_FREQUENCY,SPECIAL_TOKENS,UNK_TOKEN
+
+
+def train_tokenizer(force_retrain=False):
+
+    if TOKENIZER_PATH.exists() and not force_retrain:
+        return load_tokenizer()
+
+    if not TRAIN_PATH.exists() or not VALIDATION_PATH.exists():
+        prepare_datasets()
+
+    tokenizer = Tokenizer(BPE(unk_token=UNK_TOKEN))
+
+    tokenizer.pre_tokenizer = ByteLevelPreTokenizer(
+        add_prefix_space=False
+    )
+
+    tokenizer.decoder = ByteLevelDecoder()
+
+    trainer = BpeTrainer(
+        vocab_size=VOCAB_SIZE,
+        min_frequency=MIN_FREQUENCY,
+        special_tokens=SPECIAL_TOKENS,
+        initial_alphabet=ByteLevelPreTokenizer.alphabet()
+    )
+
+    tokenizer.train(
+        files=[str(TRAIN_PATH)],
+        trainer=trainer
+    )
+
+    TOKENIZER_PATH.parent.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+    tokenizer.save(str(TOKENIZER_PATH))
+
+    print("Vocabulary size:", tokenizer.get_vocab_size())
+    print("Tokenizer saved at:", TOKENIZER_PATH)
+
+    return tokenizer
+
+
+def load_tokenizer():
+    return Tokenizer.from_file(str(TOKENIZER_PATH))

@@ -1,0 +1,75 @@
+# Virtual environments
+.venv/
+venv/
+env/
+.env/
+*_venv/
+*-venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Datasets
+/data/
+*.parquet
+*.bin
+*.npy
+*.npz
+
+# Model weights and checkpoints
+/models/
+/checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+
+# Training outputs
+artifacts/
+/logs/
+/runs/
+/outputs/
+wandb/
+lightning_logs/
+*.log
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# IDE and editors
+.vscode/
+.idea/
+
+# Python build and distribution
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Testing and linting cache
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+
+# Hugging Face cache
+.cache/
+huggingface_cache/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
