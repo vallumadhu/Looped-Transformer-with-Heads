@@ -6,10 +6,15 @@ from torch.utils.data import Dataset
 from dataprocessing.tinystories import add_tinystories
 from dataprocessing.tinyshakespeare import add_tinyshakespeare
 from dataprocessing.processing_tools import read_documents
+import numpy as np
+import hashlib
+from pathlib import Path
+from itertools import islice
+from tqdm import tqdm
 
 
 def prepare_datasets():
-    
+
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     (DATA_DIR / "train.txt").unlink(missing_ok=True)
     (DATA_DIR / "validation.txt").unlink(missing_ok=True)
@@ -19,34 +24,82 @@ def prepare_datasets():
 
 
 class TextDataset(Dataset):
+
     def __init__(self, path, tokenizer, context_window, max_tokens=None):
 
         self.context_window = context_window
+        path = Path(path)
+
         eos_id = tokenizer.token_to_id(EOS_TOKEN)
 
         if eos_id is None:
             raise ValueError("EOS token not found")
 
+        cache_path = path.with_suffix(".bin")
 
-        tokens = array("I")
+        # Tokenize only if the cache doesn't exist
+        if not cache_path.exists():
 
-        print(f"Tokenizing {path} ...")
+            print(f"Tokenizing {path} ...")
 
-        for document in read_documents(path):
+            temp_path = cache_path.with_suffix(".tmp")
 
-            ids = tokenizer.encode(document).ids
-            tokens.extend(ids)
-            tokens.append(eos_id)
+            documents = iter(read_documents(path))
+            total_tokens = 0
 
-            if max_tokens is not None:
-                if len(tokens) >= max_tokens:
-                    tokens = tokens[:max_tokens]
-                    break
+            with open(temp_path, "wb") as file:
 
-        self.data = torch.frombuffer(tokens, dtype=torch.uint32)
+                with tqdm(desc="Tokenizing", unit="docs") as pbar:
 
-        if len(self.data) <= context_window:
+                    while True:
+
+                        batch = list(islice(documents, 1024))
+
+                        if not batch:
+                            break
+
+                        encodings = tokenizer.encode_batch(batch)
+
+                        tokens = []
+
+                        for encoding in encodings:
+
+                            tokens.extend(encoding.ids)
+                            tokens.append(eos_id)
+
+                        if max_tokens is not None:
+                            tokens = tokens[:max_tokens - total_tokens]
+
+                        token_array = np.asarray(
+                            tokens, dtype=np.uint32
+                        )
+
+                        token_array.tofile(file)
+
+                        total_tokens += len(token_array)
+
+                        pbar.update(len(batch))
+                        pbar.set_postfix(tokens=total_tokens)
+
+                        if max_tokens is not None:
+                            if total_tokens >= max_tokens:
+                                break
+
+            temp_path.replace(cache_path)
+
+            print(f"Tokens saved to {cache_path}")
+
+        else:
+
+            print(f"Using cached tokens: {cache_path}")
+
+        num_tokens = cache_path.stat().st_size // 4
+
+        if num_tokens <= context_window:
             raise ValueError("Not enough training tokens")
+
+
+        self.data = np.memmap(cache_path, dtype=np.uint32,mode="r")
 
         print(f"Total tokens: {len(self.data):,}")
         print(f"Total sequences: {len(self):,}")
@@ -60,7 +113,9 @@ class TextDataset(Dataset):
         start = index * self.context_window
         end = start + self.context_window + 1
 
-        tokens = self.data[start:end].long()
+        tokens = torch.from_numpy(
+            self.data[start:end].astype(np.int64)
+        )
 
         x = tokens[:-1]
         y = tokens[1:]

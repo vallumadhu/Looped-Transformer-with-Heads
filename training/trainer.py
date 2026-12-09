@@ -34,6 +34,8 @@ dummy_input = torch.randint(0, ModelConfig.vocab_size, (1, ModelConfig.context_w
 summary(MODEL, input_data=dummy_input, device=device)
 
 # DATASET
+
+
 train_dataset = TextDataset(
     path=DATA_DIR / "train.txt",
     tokenizer=tokenizer,

@@ -74,9 +74,6 @@ class LoopedTransformer(nn.Module):
             bias=False
         )
 
-        # Weight tying
-        self.fc.weight = self.embedding_layer.weight
-
         # Causal attention mask
         mask = torch.triu(
             torch.ones(

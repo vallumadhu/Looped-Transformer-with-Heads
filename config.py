@@ -82,3 +82,5 @@ class TrainingConfig:
     WEIGHT_DECAY = 0.01
     SCHEDULER_PATIENCE = 3
     SCHEDULER_FACTOR = 0.5
+
+    FRESH = True

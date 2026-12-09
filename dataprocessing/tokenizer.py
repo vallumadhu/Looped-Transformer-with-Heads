@@ -5,15 +5,15 @@ from tokenizers.pre_tokenizers import ByteLevel as ByteLevelPreTokenizer
 from tokenizers.decoders import ByteLevel as ByteLevelDecoder
 from config import TRAIN_PATH, VALIDATION_PATH
 from dataprocessing.dataset import TextDataset, prepare_datasets
-from config import TRAIN_PATH,TOKENIZER_PATH,VOCAB_SIZE,MIN_FREQUENCY,SPECIAL_TOKENS,UNK_TOKEN
+from config import TRAIN_PATH,TOKENIZER_PATH,VOCAB_SIZE,MIN_FREQUENCY,SPECIAL_TOKENS,UNK_TOKEN,TrainingConfig
 
 
 def train_tokenizer(force_retrain=False):
 
-    if TOKENIZER_PATH.exists() and not force_retrain:
+    if TOKENIZER_PATH.exists() and not TrainingConfig.FRESH:
         return load_tokenizer()
 
-    if not TRAIN_PATH.exists() or not VALIDATION_PATH.exists():
+    if not TRAIN_PATH.exists() or not VALIDATION_PATH.exists() or TrainingConfig.FRESH:
         prepare_datasets()
 
     tokenizer = Tokenizer(BPE(unk_token=UNK_TOKEN))
