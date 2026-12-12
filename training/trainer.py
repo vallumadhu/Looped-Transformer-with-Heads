@@ -1,14 +1,9 @@
-import os
 import numpy as np
 import matplotlib.pyplot as plt
-import json
 import torch
 from torch import nn
-from torch.utils.data import Dataset, DataLoader
-from tokenizers import Tokenizer
+from torch.utils.data import DataLoader
 from torchinfo import summary
-from torch.utils.data import random_split
-
 from config import TrainingConfig,ModelConfig,MODEL_DIR,PLOT_DIR,CHECKPOINT_PATH,DATA_DIR
 from architecture.transformer import MODEL
 from dataprocessing.dataset import TextDataset
@@ -20,6 +15,10 @@ torch.manual_seed(TrainingConfig.SEED)
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 print(f"The model is Training on {device}")
 
+print(f"Device Name: {torch.cuda.get_device_name(0)}")
+print(f"Using {torch.cuda.device_count()} GPUs")
+print("VRAM:",round(torch.cuda.get_device_properties(0).total_memory / 1024**3, 2), "GB")
+
 
 # TOKENIZER
 tokenizer = train_tokenizer()
@@ -30,12 +29,14 @@ if tokenizer.get_vocab_size() != MODEL.config.vocab_size:
 
 # MODEL
 MODEL = MODEL.to(device)
+if torch.cuda.device_count() > 1:
+    MODEL = nn.DataParallel(MODEL)
+
 dummy_input = torch.randint(0, ModelConfig.vocab_size, (1, ModelConfig.context_window), dtype=torch.long, device=device)
 summary(MODEL, input_data=dummy_input, device=device)
 
+
 # DATASET
-
-
 train_dataset = TextDataset(
     path=DATA_DIR / "train.txt",
     tokenizer=tokenizer,

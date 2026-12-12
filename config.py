@@ -2,7 +2,13 @@ from pathlib import Path
 from dataclasses import dataclass
 
 # Directory paths
-ROOT_DIR = Path(__file__).resolve().parent
+IS_KAGGLE = Path("/kaggle/working").exists()
+ROOT_DIR = (
+    Path("/kaggle/working/looped_transformer")
+    if IS_KAGGLE
+    else Path(__file__).resolve().parent
+)
+
 DATA_DIR = ROOT_DIR / "data"
 PLOT_DIR = ROOT_DIR / "plots"
 ARTIFACTS_DIR = ROOT_DIR / "artifacts"
@@ -39,7 +45,7 @@ SPECIAL_TOKENS = [
 ]
 
 
-MODEL_NAME = "Looped_v1"
+MODEL_NAME = "Looped_v1_no_heads"
 
 
 CHECKPOINT_DIR = ARTIFACTS_DIR / "checkpoints"
@@ -51,6 +57,8 @@ BEST_MODEL_PATH = MODEL_DIR / f"{MODEL_NAME}_best.pt"
 MODEL_DIR.mkdir(parents=True, exist_ok=True)
 PLOT_DIR.mkdir(parents=True, exist_ok=True)
 CHECKPOINT_DIR.mkdir(parents=True, exist_ok=True)
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+TOKENIZER_DIR.mkdir(parents=True, exist_ok=True)
 
 
 @dataclass
@@ -75,12 +83,12 @@ class ModelConfig:
 class TrainingConfig:
     SEED = 42
 
-    EPOCHS = 10
-    BATCH_SIZE = 4
+    EPOCHS = 25
+    BATCH_SIZE = 64
 
     LEARNING_RATE = 3e-4
     WEIGHT_DECAY = 0.01
     SCHEDULER_PATIENCE = 3
     SCHEDULER_FACTOR = 0.5
 
-    FRESH = True
+    FRESH = False
