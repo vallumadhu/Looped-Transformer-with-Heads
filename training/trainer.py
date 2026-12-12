@@ -32,7 +32,9 @@ MODEL = MODEL.to(device)
 if torch.cuda.device_count() > 1:
     MODEL = nn.DataParallel(MODEL)
 
-dummy_input = torch.randint(0, ModelConfig.vocab_size, (1, ModelConfig.context_window), dtype=torch.long, device=device)
+base_model = MODEL.module if isinstance(MODEL, nn.DataParallel) else MODEL
+
+dummy_input = torch.randint(0, ModelConfig.vocab_size, (1, base_model.context_window), dtype=torch.long, device=device)
 summary(MODEL, input_data=dummy_input, device=device)
 
 
@@ -40,13 +42,13 @@ summary(MODEL, input_data=dummy_input, device=device)
 train_dataset = TextDataset(
     path=DATA_DIR / "train.txt",
     tokenizer=tokenizer,
-    context_window=MODEL.config.context_window
+    context_window=ModelConfig.context_window
 )
 
 val_dataset = TextDataset(
     path=DATA_DIR / "validation.txt",
     tokenizer=tokenizer,
-    context_window=MODEL.config.context_window
+    context_window=ModelConfig.context_window
 )
 
 
@@ -111,7 +113,7 @@ if CHECKPOINT_PATH.exists():
         weights_only=True
     )
 
-    MODEL.load_state_dict(checkpoint["model_state_dict"])
+    base_model.load_state_dict(checkpoint["model_state_dict"])
     optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
     scheduler.load_state_dict(checkpoint["scheduler_state_dict"])
     scaler.load_state_dict(checkpoint["scaler_state_dict"])
@@ -279,7 +281,7 @@ def train():
             best_val_loss = val_loss
 
             torch.save(
-                MODEL.state_dict(),
+                base_model.state_dict(),
                 MODEL_DIR / "best_model.pt"
             )
 
@@ -289,7 +291,7 @@ def train():
         # SAVE CHECKPOINT
         checkpoint = {
         "epoch": epoch,
-        "model_state_dict": MODEL.state_dict(),
+        "model_state_dict": base_model.state_dict(),
         "optimizer_state_dict": optimizer.state_dict(),
         "scheduler_state_dict": scheduler.state_dict(),
         "scaler_state_dict": scaler.state_dict(),
@@ -319,7 +321,7 @@ def train():
     # SAVE FINAL MODEL
 
     torch.save(
-        MODEL.state_dict(),
+        base_model.state_dict(),
         MODEL_DIR / "final_model.pt"
     )
 
