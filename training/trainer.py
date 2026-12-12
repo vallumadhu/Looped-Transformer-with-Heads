@@ -96,6 +96,7 @@ scaler = torch.amp.GradScaler("cuda", enabled=USE_AMP)
 train_losses = []
 val_losses = []
 learning_rates = []
+val_accuracies = []
 
 best_val_loss = float("inf")
 start_epoch = 0
@@ -222,6 +223,7 @@ def train():
 
         running_val_loss = 0.0
         total_val_tokens = 0
+        correct_tokens = 0
 
         with torch.inference_mode():
 
@@ -240,14 +242,23 @@ def train():
 
                 running_val_loss += loss.item() * num_tokens
                 total_val_tokens += num_tokens
+                predictions = logits.argmax(dim=-1)
+
+                correct_tokens += (
+                    (predictions == y).sum().item()
+                    )
 
         val_loss = running_val_loss / total_val_tokens
-
+        val_accuracy = (
+            correct_tokens / total_val_tokens
+                ) * 100
+        val_perplexity = np.exp(val_loss)
 
 
         # UPDATE HISTORY
         train_losses.append(train_loss)
         val_losses.append(val_loss)
+        val_accuracies.append(val_accuracy)
         learning_rates.append(current_lr)
         scheduler.step(val_loss)
 
@@ -257,9 +268,10 @@ def train():
             f"Epoch [{epoch + 1}/{TrainingConfig.EPOCHS}] "
             f"Train Loss: {train_loss:.6f} | "
             f"Val Loss: {val_loss:.6f} | "
-            f"Perplexity: {np.exp(val_loss):.4f} | "
+            f"Perplexity: {val_perplexity:.4f} | "
+            f"Accuracy: {val_accuracy:.2f}% | "
             f"LR: {current_lr:.8f}"
-        )
+            )
 
         # SAVE BEST MODEL
         if val_loss < best_val_loss:
@@ -276,16 +288,17 @@ def train():
 
         # SAVE CHECKPOINT
         checkpoint = {
-            "epoch": epoch,
-            "model_state_dict": MODEL.state_dict(),
-            "optimizer_state_dict": optimizer.state_dict(),
-            "scheduler_state_dict": scheduler.state_dict(),
-            "scaler_state_dict": scaler.state_dict(),
-            "train_losses": train_losses,
-            "val_losses": val_losses,
-            "learning_rates": learning_rates,
-            "best_val_loss": best_val_loss
-        }
+        "epoch": epoch,
+        "model_state_dict": MODEL.state_dict(),
+        "optimizer_state_dict": optimizer.state_dict(),
+        "scheduler_state_dict": scheduler.state_dict(),
+        "scaler_state_dict": scaler.state_dict(),
+        "train_losses": train_losses,
+        "val_losses": val_losses,
+        "val_accuracies": val_accuracies,
+        "learning_rates": learning_rates,
+        "best_val_loss": best_val_loss
+}
 
         temp_path = CHECKPOINT_PATH.with_suffix(".tmp")
 
