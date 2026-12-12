@@ -34,8 +34,8 @@ if torch.cuda.device_count() > 1:
 
 base_model = MODEL.module if isinstance(MODEL, nn.DataParallel) else MODEL
 
-dummy_input = torch.randint(0, ModelConfig.vocab_size, (1, base_model.context_window), dtype=torch.long, device=device)
-summary(MODEL, input_data=dummy_input, device=device)
+dummy_input = torch.randint(0, base_model.config.vocab_size,(1, base_model.config.context_window),dtype=torch.long,device=device)
+summary(base_model, input_data=dummy_input, device=device)
 
 
 # DATASET
@@ -125,6 +125,7 @@ if CHECKPOINT_PATH.exists():
     learning_rates = checkpoint["learning_rates"]
 
     best_val_loss = checkpoint["best_val_loss"]
+    val_accuracies = checkpoint.get("val_accuracies", [])
 
     print(f"Resuming training from epoch {start_epoch + 1}")
 
