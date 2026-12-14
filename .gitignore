@@ -34,7 +34,6 @@ __pycache__/
 
 # Training outputs
 artifacts/
-/logs/
 /runs/
 /outputs/
 wandb/
@@ -73,3 +72,8 @@ desktop.ini
 *.tmp
 *.bak
 *.swp
+
+
+benchmark.py
+benchmark_inputs/
+benchmark_results/

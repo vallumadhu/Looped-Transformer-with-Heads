@@ -4,14 +4,16 @@ import torch
 from torch import nn
 from torch.utils.data import DataLoader
 from torchinfo import summary
+
 from config import TrainingConfig,ModelConfig,MODEL_DIR,PLOT_DIR,CHECKPOINT_PATH,DATA_DIR
+torch.manual_seed(TrainingConfig.SEED)
+
 from architecture.transformer import MODEL
 from dataprocessing.dataset import TextDataset
 from dataprocessing.tokenizer import train_tokenizer
 
 
 
-torch.manual_seed(TrainingConfig.SEED)
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 print(f"The model is Training on {device}")
 
@@ -105,7 +107,7 @@ start_epoch = 0
 
 
 # LOAD CHECKPOINT
-if CHECKPOINT_PATH.exists():
+if CHECKPOINT_PATH.exists() and not TrainingConfig.FRESH_MODEL:
 
     checkpoint = torch.load(
         CHECKPOINT_PATH,

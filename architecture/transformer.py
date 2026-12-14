@@ -1,8 +1,7 @@
 import torch
 from torch import nn
-from config import ModelConfig
+from config import ModelConfig,TrainingConfig
 from architecture.blocks import TransformerBlock
-
 
 class LoopHead(nn.Module):
 
@@ -253,4 +252,4 @@ class LoopedTransformer_no_heads(nn.Module):
         return self.fc(x)
 
 
-MODEL = LoopedTransformer_no_heads(ModelConfig())
+MODEL = LoopedTransformer(ModelConfig())

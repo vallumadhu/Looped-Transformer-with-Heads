@@ -8,13 +8,22 @@ from dataprocessing.dataset import TextDataset, prepare_datasets
 from config import TRAIN_PATH,TOKENIZER_PATH,VOCAB_SIZE,MIN_FREQUENCY,SPECIAL_TOKENS,UNK_TOKEN,TrainingConfig
 
 
-def train_tokenizer(force_retrain=False):
+def train_tokenizer():
 
-    if TOKENIZER_PATH.exists() and not TrainingConfig.FRESH:
-        return load_tokenizer()
+    if not TrainingConfig.FRESH_TOKENIZER:
 
-    if not TRAIN_PATH.exists() or not VALIDATION_PATH.exists() or TrainingConfig.FRESH:
-        prepare_datasets()
+        tokenizer = load_tokenizer()
+
+        if (not TRAIN_PATH.exists() or not VALIDATION_PATH.exists() or TrainingConfig.FRESH_DATA):
+            prepare_datasets(tokenizer)
+
+        return tokenizer
+
+    # Prepare data using existing reference tokenizer (while preparing dataset tokenizer is only used to count no of tokens so nothing much to worry)
+    if (not TRAIN_PATH.exists() or not VALIDATION_PATH.exists() or TrainingConfig.FRESH_DATA):
+        prepare_datasets(load_tokenizer())
+
+    tokenizer = Tokenizer(BPE(unk_token=UNK_TOKEN))
 
     tokenizer = Tokenizer(BPE(unk_token=UNK_TOKEN))
 

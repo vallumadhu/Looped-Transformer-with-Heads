@@ -45,7 +45,7 @@ SPECIAL_TOKENS = [
 ]
 
 
-MODEL_NAME = "Looped_v1_no_heads"
+MODEL_NAME = "Looped_v1"
 
 
 CHECKPOINT_DIR = ARTIFACTS_DIR / "checkpoints"
@@ -83,7 +83,7 @@ class ModelConfig:
 class TrainingConfig:
     SEED = 42
 
-    EPOCHS = 25
+    EPOCHS = 30
     BATCH_SIZE = 64
 
     LEARNING_RATE = 3e-4
@@ -91,4 +91,22 @@ class TrainingConfig:
     SCHEDULER_PATIENCE = 3
     SCHEDULER_FACTOR = 0.5
 
-    FRESH = False
+    FRESH_DATA = False
+    FRESH_TOKENIZER = False
+    FRESH_MODEL = False
+
+
+@dataclass
+class DatasetConfig:
+
+    TOTAL_TOKENS = 500_000_000
+    VALIDATION_RATIO = 0.01
+
+    TINYSTORIES_RATIO = 0.10
+    WIKIPEDIA_RATIO = 0.30
+    COSMOPEDIA_RATIO = 0.30
+    FINEWEB_RATIO = 0.27
+
+    GSM8K_RATIO = 0.001
+    MATH_RATIO = 0.0286
+    COMMONSENSEQA_RATIO = 0.0004

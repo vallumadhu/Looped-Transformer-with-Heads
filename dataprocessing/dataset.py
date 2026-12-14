@@ -1,26 +1,37 @@
 import torch
-from array import array
 from config import DATA_DIR
 from config import EOS_TOKEN
 from torch.utils.data import Dataset
 from dataprocessing.tinystories import add_tinystories
 from dataprocessing.tinyshakespeare import add_tinyshakespeare
+from dataprocessing.wikipedia import add_wikipedia
+from dataprocessing.cosmopedia import add_cosmopedia
+from dataprocessing.math import add_math
+from dataprocessing.gsm8k import add_gsm8k
+from dataprocessing.commonsense_qa import add_commonsenseqa
+from dataprocessing.fineweb import add_fineweb
 from dataprocessing.processing_tools import read_documents
+
 import numpy as np
-import hashlib
 from pathlib import Path
 from itertools import islice
 from tqdm import tqdm
 
-
-def prepare_datasets():
+def prepare_datasets(tokenizer):
 
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     (DATA_DIR / "train.txt").unlink(missing_ok=True)
     (DATA_DIR / "validation.txt").unlink(missing_ok=True)
+    (DATA_DIR / "train.bin").unlink(missing_ok=True)
+    (DATA_DIR / "validation.bin").unlink(missing_ok=True)
 
-    add_tinyshakespeare()
-    add_tinystories()
+    add_tinystories(tokenizer)
+    add_wikipedia(tokenizer)
+    add_cosmopedia(tokenizer)
+    add_fineweb(tokenizer)
+    add_math(tokenizer)
+    add_gsm8k(tokenizer)
+    add_commonsenseqa(tokenizer)
 
 
 class TextDataset(Dataset):

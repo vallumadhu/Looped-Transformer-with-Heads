@@ -8,7 +8,7 @@ from config import ModelConfig
 ROOT_DIR = Path(__file__).resolve().parent
 ARTIFACTS_DIR = ROOT_DIR / "artifacts"
 TOKENIZER_PATH = ARTIFACTS_DIR / "tokenizers" / "tokenizer.json"
-MODEL_PATH = ARTIFACTS_DIR / "models" / "looped_on_tinystories.pt"
+MODEL_PATH = ARTIFACTS_DIR / "models" / "Looped_v1.pt"
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
