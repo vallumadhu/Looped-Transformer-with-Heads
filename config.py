@@ -83,12 +83,12 @@ class ModelConfig:
 class TrainingConfig:
     SEED = 42
 
-    EPOCHS = 30
+    EPOCHS = 40
     BATCH_SIZE = 128
 
     LEARNING_RATE = 3e-4
     WEIGHT_DECAY = 0.01
-    SCHEDULER_PATIENCE = 3
+    SCHEDULER_PATIENCE = 10
     SCHEDULER_FACTOR = 0.5
 
     FRESH_DATA = False
