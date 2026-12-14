@@ -84,7 +84,7 @@ class TrainingConfig:
     SEED = 42
 
     EPOCHS = 30
-    BATCH_SIZE = 64
+    BATCH_SIZE = 128
 
     LEARNING_RATE = 3e-4
     WEIGHT_DECAY = 0.01
