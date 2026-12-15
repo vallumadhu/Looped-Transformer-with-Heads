@@ -91,7 +91,7 @@ class TrainingConfig:
     SCHEDULER_PATIENCE = 10
     SCHEDULER_FACTOR = 0.5
 
-    FRESH_DATA = False
+    FRESH_DATA = True
     FRESH_TOKENIZER = False
     FRESH_MODEL = False
 
