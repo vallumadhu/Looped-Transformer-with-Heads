@@ -5,10 +5,10 @@ from dataprocessing.processing_tools import write_texts,limit_tokens,split_docum
 def get_texts(split="train"):
 
     dataset = load_dataset(
-        "HuggingFaceTB/smollm-corpus",
-        "fineweb-edu-dedup",
-        split="train",
-        streaming=True
+    "HuggingFaceFW/fineweb-edu",
+    name="sample-10BT",
+    split="train",
+    streaming=True
     )
 
     yield from split_documents(dataset, split)

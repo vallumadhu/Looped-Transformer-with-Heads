@@ -28,7 +28,7 @@ def load_model(model_path):
 
 
 @torch.inference_mode()
-def generate(model, tokenizer, prompt, max_new_tokens=300, temperature=0.5, top_k=10):
+def generate(model, tokenizer, prompt, max_new_tokens=150, temperature=0.85, top_k=40):
 
     if temperature < 0 or top_k < 0 or max_new_tokens < 1:
         raise ValueError("Use temperature >= 0, top_k >= 0 and max_new_tokens >= 1.")

@@ -6,8 +6,6 @@ from dataprocessing.tinystories import add_tinystories
 from dataprocessing.tinyshakespeare import add_tinyshakespeare
 from dataprocessing.wikipedia import add_wikipedia
 from dataprocessing.cosmopedia import add_cosmopedia
-from dataprocessing.math import add_math
-from dataprocessing.gsm8k import add_gsm8k
 from dataprocessing.commonsense_qa import add_commonsenseqa
 from dataprocessing.fineweb import add_fineweb
 from dataprocessing.processing_tools import read_documents
@@ -29,8 +27,6 @@ def prepare_datasets(tokenizer):
     add_wikipedia(tokenizer)
     add_cosmopedia(tokenizer)
     add_fineweb(tokenizer)
-    add_math(tokenizer)
-    add_gsm8k(tokenizer)
     add_commonsenseqa(tokenizer)
 
 

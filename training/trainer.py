@@ -125,8 +125,7 @@ if CHECKPOINT_PATH.exists() and not TrainingConfig.FRESH_MODEL:
     train_losses = checkpoint["train_losses"]
     val_losses = checkpoint["val_losses"]
     learning_rates = checkpoint["learning_rates"]
-
-    best_val_loss = checkpoint["best_val_loss"]
+    best_val_loss = float("inf")  #intentional I'm add more diverse data
     val_accuracies = checkpoint.get("val_accuracies", [])
 
     print(f"Resuming training from epoch {start_epoch + 1}")

@@ -6,11 +6,10 @@ from dataprocessing.processing_tools import write_texts,limit_tokens,split_docum
 def get_texts(split="train"):
 
     dataset = load_dataset(
-        "wikimedia/wikipedia",
-        "20231101.simple",
-        split="train",
-        streaming=True
-    )
+    "Sherlock-Comms/wikipedia-en-2026-07-01-passages", # cleaned and only has text data (which is what I want)
+    split="train",
+    streaming=True
+)
 
     yield from split_documents(dataset, split)
 
