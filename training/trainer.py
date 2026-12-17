@@ -1,9 +1,10 @@
+import os
+import torch
 import numpy as np
 import matplotlib.pyplot as plt
-import torch
 from torch import nn
 from torch.utils.data import DataLoader
-from torchinfo import summary
+
 
 from config import TrainingConfig,ModelConfig,MODEL_DIR,PLOT_DIR,CHECKPOINT_PATH,DATA_DIR
 torch.manual_seed(TrainingConfig.SEED)
@@ -17,9 +18,10 @@ from dataprocessing.tokenizer import train_tokenizer
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 print(f"The model is Training on {device}")
 
-print(f"Device Name: {torch.cuda.get_device_name(0)}")
-print(f"Using {torch.cuda.device_count()} GPUs")
-print("VRAM:",round(torch.cuda.get_device_properties(0).total_memory / 1024**3, 2), "GB")
+if torch.cuda.is_available():
+    print(f"Device Name: {torch.cuda.get_device_name(0)}")
+    print(f"Using {torch.cuda.device_count()} GPUs")
+    print("VRAM:", round(torch.cuda.get_device_properties(0).total_memory / 1024**3, 2), "GB")
 
 
 # TOKENIZER
@@ -36,21 +38,21 @@ if torch.cuda.device_count() > 1:
 
 base_model = MODEL.module if isinstance(MODEL, nn.DataParallel) else MODEL
 
-dummy_input = torch.randint(0, base_model.config.vocab_size,(1, base_model.config.context_window),dtype=torch.long,device=device)
-summary(base_model, input_data=dummy_input, device=device)
 
 
 # DATASET
+generator = torch.Generator()
+
 train_dataset = TextDataset(
-    path=DATA_DIR / "train.txt",
     tokenizer=tokenizer,
-    context_window=ModelConfig.context_window
+    context_window=ModelConfig.context_window,
+    split="train"
 )
 
 val_dataset = TextDataset(
-    path=DATA_DIR / "validation.txt",
     tokenizer=tokenizer,
-    context_window=ModelConfig.context_window
+    context_window=ModelConfig.context_window,
+    split="val"
 )
 
 
@@ -58,6 +60,7 @@ val_dataset = TextDataset(
 train_loader = DataLoader(
     train_dataset,
     batch_size=TrainingConfig.BATCH_SIZE,
+    generator=generator,
     shuffle=True,
     pin_memory=device.type == "cuda"
 )
@@ -104,31 +107,48 @@ val_accuracies = []
 
 best_val_loss = float("inf")
 start_epoch = 0
-
+next_step = 0
 
 # LOAD CHECKPOINT
 if CHECKPOINT_PATH.exists() and not TrainingConfig.FRESH_MODEL:
 
-    checkpoint = torch.load(
-        CHECKPOINT_PATH,
-        map_location=device,
-        weights_only=True
-    )
+    checkpoint = torch.load(CHECKPOINT_PATH, map_location=device, weights_only=True)
 
     base_model.load_state_dict(checkpoint["model_state_dict"])
-    optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
-    scheduler.load_state_dict(checkpoint["scheduler_state_dict"])
-    scaler.load_state_dict(checkpoint["scaler_state_dict"])
 
-    start_epoch = checkpoint["epoch"] + 1
+    if TrainingConfig.RESET_OPTIMIZER:
+        start_epoch = 0
+        next_step = 0
 
-    train_losses = checkpoint["train_losses"]
-    val_losses = checkpoint["val_losses"]
-    learning_rates = checkpoint["learning_rates"]
-    best_val_loss = float("inf")  #intentional I'm add more diverse data
-    val_accuracies = checkpoint.get("val_accuracies", [])
+        train_losses = []
+        val_losses = []
+        learning_rates = []
+        val_accuracies = []
 
-    print(f"Resuming training from epoch {start_epoch + 1}")
+        best_val_loss = float("inf")
+
+        print("Loaded pretrained model weights")
+        print("Optimizer, scheduler and scaler reset")
+        print(f"Learning rate: {TrainingConfig.LEARNING_RATE}")
+
+    else:
+
+        optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
+        scheduler.load_state_dict(checkpoint["scheduler_state_dict"])
+        scaler.load_state_dict(checkpoint["scaler_state_dict"])
+
+        start_epoch = checkpoint["epoch"] + 1
+        next_step = checkpoint["next_step"]
+
+        train_losses = checkpoint["train_losses"]
+        val_losses = checkpoint["val_losses"]
+        learning_rates = checkpoint["learning_rates"]
+        best_val_loss = checkpoint["best_val_loss"]
+        val_accuracies = checkpoint.get("val_accuracies", [])
+
+        print(f"Resuming training from epoch {start_epoch + 1}")
+
+    del checkpoint
 
 
 # PLOTTING
@@ -165,6 +185,33 @@ def plot_history():
     plt.close()
 
 
+def save_checkpoint(epoch, next_step):
+
+    checkpoint = {
+        "epoch": epoch,
+        "next_step": next_step,
+
+        "model_state_dict": base_model.state_dict(),
+        "optimizer_state_dict": optimizer.state_dict(),
+        "scheduler_state_dict": scheduler.state_dict(),
+        "scaler_state_dict": scaler.state_dict(),
+
+        "train_losses": train_losses,
+        "val_losses": val_losses,
+        "learning_rates": learning_rates,
+        "val_accuracies": val_accuracies,
+        "best_val_loss": best_val_loss,
+    }
+
+    temp_path = CHECKPOINT_PATH.with_suffix(".tmp")
+
+    torch.save(checkpoint, temp_path)
+    os.replace(temp_path, CHECKPOINT_PATH)
+
+    print(f"Checkpoint saved!")
+    
+
+
 # TRAINING LOOP
 
 def train():
@@ -180,6 +227,9 @@ def train():
         current_lr = optimizer.param_groups[0]["lr"]
 
         for step, (x, y) in enumerate(train_loader):
+
+            if epoch == start_epoch and step < next_step:
+                continue
 
             x = x.to(device, non_blocking=True)
             y = y.to(device, non_blocking=True)
@@ -210,7 +260,9 @@ def train():
             running_loss += loss.item() * num_tokens
             total_tokens += num_tokens
 
-            if step % 100 == 0:
+            if step % TrainingConfig.CHECKPOINTING_INTERVAL == 0:
+
+                save_checkpoint(epoch, step + 1)
 
                 print(
                     f"Epoch [{epoch + 1}/{TrainingConfig.EPOCHS}] "
@@ -218,6 +270,8 @@ def train():
                     f"Loss: {loss.item():.6f} "
                     f"Avg Loss: {running_loss / total_tokens:.6f}"
                 )
+
+                
 
         train_loss = running_loss / total_tokens
 

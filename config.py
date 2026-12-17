@@ -20,7 +20,7 @@ VALIDATION_PATH = DATA_DIR / "validation.txt"
 
 # Tokenizer configuration
 TOKENIZER_PATH = TOKENIZER_DIR / "tokenizer.json"
-VOCAB_SIZE = 8192
+VOCAB_SIZE = 32768
 MIN_FREQUENCY = 2
 
 # Special tokens
@@ -45,7 +45,7 @@ SPECIAL_TOKENS = [
 ]
 
 
-MODEL_NAME = "Looped_v1"
+MODEL_NAME = "Looped_v2_97M"
 
 
 CHECKPOINT_DIR = ARTIFACTS_DIR / "checkpoints"
@@ -64,45 +64,41 @@ TOKENIZER_DIR.mkdir(parents=True, exist_ok=True)
 @dataclass
 class ModelConfig:
 
-    architecture_version: int = 1
-
     vocab_size: int = VOCAB_SIZE
-    embedding_dim: int = 256
-    attention_heads: int = 4
-    context_window: int = 512
+    embedding_dim: int = 768
+    attention_heads: int = 12
+    context_window: int = 1024
 
-    num_loops: int = 6
-    adapter_rank: int = 32
-    ffn_multiplier: int = 4
+    max_loops: int = 8
+    default_loops: int = 4
+    train_loops: tuple[int, ...] = (2, 4, 4, 6, 6, 8, 8, 8) # if loop is 8 then 2,4,6 will anyways be trained but for 2 adapters of 4,6,8 won't be updated that's why I feel it's better to have 8's representation more
+
+    num_loop_blocks: int = 3
+    adapter_rank: int = 128
+
+    ffn_multiplier: float = 8 / 3
 
     dropout: float = 0.1
     pad_idx: int = 0
+
+    @property
+    def ffn_hidden_dim(self):
+        return int(self.embedding_dim * self.ffn_multiplier)
 
 
 @dataclass
 class TrainingConfig:
     SEED = 42
 
-    EPOCHS = 30
-    BATCH_SIZE = 128
-
+    EPOCHS = 5
+    BATCH_SIZE = 8
     LEARNING_RATE = 3e-4
     WEIGHT_DECAY = 0.01
     SCHEDULER_PATIENCE = 10
     SCHEDULER_FACTOR = 0.5
 
-    FRESH_DATA = True
+    FRESH_DATA = False
     FRESH_TOKENIZER = False
     FRESH_MODEL = False
-
-
-@dataclass
-class DatasetConfig:
-
-    TOTAL_TOKENS = 500_000_000
-    VALIDATION_RATIO = 0.01
-
-    TINYSTORIES_RATIO = 0.10
-    WIKIPEDIA_RATIO = 0.35
-    COSMOPEDIA_RATIO = 0.30
-    FINEWEB_RATIO = 0.25
+    RESET_OPTIMIZER = False # When new data is introduced to pre existing model
+    CHECKPOINTING_INTERVAL = 1000

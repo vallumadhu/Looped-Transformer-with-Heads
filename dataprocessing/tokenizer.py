@@ -1,62 +1,69 @@
-from tokenizers import Tokenizer
-from tokenizers.models import BPE
-from tokenizers.trainers import BpeTrainer
-from tokenizers.pre_tokenizers import ByteLevel as ByteLevelPreTokenizer
-from tokenizers.decoders import ByteLevel as ByteLevelDecoder
-from config import TRAIN_PATH, VALIDATION_PATH
-from dataprocessing.dataset import TextDataset, prepare_datasets
-from config import TRAIN_PATH,TOKENIZER_PATH,VOCAB_SIZE,MIN_FREQUENCY,SPECIAL_TOKENS,UNK_TOKEN,TrainingConfig
+from pathlib import Path
+from tokenizers import Tokenizer, models, trainers
+from tokenizers import pre_tokenizers, decoders
+from config import VOCAB_SIZE, TOKENIZER_PATH, TrainingConfig, SPECIAL_TOKENS,UNK_TOKEN
+
+from dataprocessing.processing_tools import read_documents
+from dataprocessing.dataset import get_data
 
 
 def train_tokenizer():
 
-    if not TrainingConfig.FRESH_TOKENIZER:
+    path = Path(TOKENIZER_PATH)
 
-        tokenizer = load_tokenizer()
+    if path.exists() and not TrainingConfig.FRESH_TOKENIZER:
+        return load_tokenizer()
 
-        if (not TRAIN_PATH.exists() or not VALIDATION_PATH.exists() or TrainingConfig.FRESH_DATA):
-            prepare_datasets(tokenizer)
+    get_data() #if data is missing for FRESH_DATA is True this will handle
+        
 
-        return tokenizer
-
-    # Prepare data using existing reference tokenizer (while preparing dataset tokenizer is only used to count no of tokens so nothing much to worry)
-    if (not TRAIN_PATH.exists() or not VALIDATION_PATH.exists() or TrainingConfig.FRESH_DATA):
-        prepare_datasets(load_tokenizer())
-
-    tokenizer = Tokenizer(BPE(unk_token=UNK_TOKEN))
-
-    tokenizer = Tokenizer(BPE(unk_token=UNK_TOKEN))
-
-    tokenizer.pre_tokenizer = ByteLevelPreTokenizer(
-        add_prefix_space=False
+    tokenizer = Tokenizer(
+        models.BPE(unk_token=UNK_TOKEN)
     )
 
-    tokenizer.decoder = ByteLevelDecoder()
+    tokenizer.pre_tokenizer = pre_tokenizers.Sequence([
+        pre_tokenizers.Digits(individual_digits=True),
+        pre_tokenizers.ByteLevel(add_prefix_space=False)
+    ])
 
-    trainer = BpeTrainer(
+    tokenizer.decoder = decoders.ByteLevel()
+
+    trainer = trainers.BpeTrainer(
         vocab_size=VOCAB_SIZE,
-        min_frequency=MIN_FREQUENCY,
+        min_frequency=2,
+        show_progress=True,
         special_tokens=SPECIAL_TOKENS,
-        initial_alphabet=ByteLevelPreTokenizer.alphabet()
+        initial_alphabet=pre_tokenizers.ByteLevel.alphabet()
     )
 
-    tokenizer.train(
-        files=[str(TRAIN_PATH)],
+    files = sorted(Path("data").glob("*/train.txt"))
+
+    if not files:
+        raise FileNotFoundError("No training files found.")
+
+    def training_iterator():
+        for file in files:
+            yield from read_documents(file)
+
+    tokenizer.train_from_iterator(
+        training_iterator(),
         trainer=trainer
     )
 
-    TOKENIZER_PATH.parent.mkdir(
-        parents=True,
-        exist_ok=True
-    )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tokenizer.save(str(path))
 
-    tokenizer.save(str(TOKENIZER_PATH))
-
-    print("Vocabulary size:", tokenizer.get_vocab_size())
-    print("Tokenizer saved at:", TOKENIZER_PATH)
+    print(f"Tokenizer saved to {path}")
+    print(f"Vocabulary size: {tokenizer.get_vocab_size()}")
 
     return tokenizer
 
 
 def load_tokenizer():
-    return Tokenizer.from_file(str(TOKENIZER_PATH))
+
+    path = Path(TOKENIZER_PATH)
+
+    if not path.exists():
+        raise FileNotFoundError(f"Tokenizer not found: {path}")
+
+    return Tokenizer.from_file(str(path))
